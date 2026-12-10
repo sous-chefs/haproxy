@@ -2,6 +2,17 @@
 
 This file is used to list changes made in each version of the haproxy cookbook.
 
+## [14.0.0](https://github.com/sous-chefs/haproxy/compare/v13.0.0...v14.0.0) (2026-12-10)
+
+
+### ⚠ BREAKING CHANGES
+
+* harden HAProxy cookbook defaults
+
+### Bug Fixes
+
+* harden HAProxy cookbook defaults ([f8465c4](https://github.com/sous-chefs/haproxy/commit/f8465c42ed84229a2d420a4aa202f7107cc07c7c))
+
 ## [13.0.0](https://github.com/sous-chefs/haproxy/compare/v12.4.15...v13.0.0) (2026-11-12)
 
 
