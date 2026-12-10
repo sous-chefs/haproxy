@@ -2,11 +2,13 @@
 
 name 'haproxy'
 
+default_source :supermarket
+
 run_list 'test::default'
 
 cookbook 'haproxy', path: '.'
 cookbook 'test', path: './test/cookbooks/test'
-cookbook 'yum-epel', git: 'https://github.com/sous-chefs/yum-epel.git', branch: 'main'
+cookbook 'yum-epel', '6.0.0'
 
 Dir.children('./test/cookbooks/test/recipes').grep(/\.rb\z/).sort.each do |recipe|
   recipe_name = File.basename(recipe, '.rb')
