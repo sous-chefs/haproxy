@@ -15,6 +15,8 @@ cfg_content = [
   '  stats timeout 2m',
   '  maxconn 4096',
   '  pidfile /run/haproxy\.pid',
+  '  ssl-default-bind-options ssl-min-ver TLSv1\.2',
+  '  ssl-default-server-options ssl-min-ver TLSv1\.2',
 ]
 
 describe file('/etc/haproxy/haproxy.cfg') do

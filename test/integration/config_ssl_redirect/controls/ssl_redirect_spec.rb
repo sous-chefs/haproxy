@@ -17,6 +17,8 @@ cfg_content = [
   '  maxconn 256',
   '  pidfile /var/run/haproxy\.pid',
   '  tune\.bufsize 262144',
+  '  ssl-default-bind-options ssl-min-ver TLSv1\.2',
+  '  ssl-default-server-options ssl-min-ver TLSv1\.2',
   '  tune\.ssl\.default-dh-param 2048',
   '',
   '',
