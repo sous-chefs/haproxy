@@ -12,7 +12,7 @@ Introduced: v11.0.0
 | ------------------ | ------ | -------------------------- | ----------------------------------------------------------- | --------------- |
 | `user`             | String | `haproxy`                  | Set to override haproxy user, defaults to haproxy           | --------------- |
 | `group`            | String | `haproxy`                  | Set to override haproxy group, defaults to haproxy          | --------------- |
-| `config_owner`     | String | `root`                    | Owner of the configuration directory and file               | --------------- |
+| `config_owner`     | String | `root`                     | Owner of the configuration directory and file               | --------------- |
 | `config_group`     | String | Value of `group`           | Group of the configuration directory and file               | --------------- |
 | `config_dir`       | String | `/etc/haproxy`             | The directory where the HAProxy configuration resides       | Valid directory |
 | `config_dir_mode`  | String | `0750`                     | Set to override haproxy config dir mode, defaults to 0750   | --------------- |
