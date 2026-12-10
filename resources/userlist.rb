@@ -10,10 +10,6 @@ property :group, Hash,
 property :user, Hash,
           description: 'Adds user <username> to the current userlist'
 
-property :config_owner, String,
-          default: 'haproxy',
-          description: 'Owner of the configuration directory and file'
-
 property :config_group, String,
           default: 'haproxy',
           description: 'Group of the configuration directory and file'

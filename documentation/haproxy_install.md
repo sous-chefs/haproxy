@@ -24,13 +24,13 @@ This resource also uses the following partial resources:
 | `install_type`       | String  | Resource name                       | Set the installation type                                                      | `package`, `source` |
 | `bin_prefix`         | String  | `/usr`                              | Set the source compile prefix                                                  |                     |
 | `sensitive`          | Boolean | `true`                              | Ensure that sensitive resource data is not logged by Chef Infra Client         |                     |
-| `user`               | String  | `haproxy`                           | User that owns HAProxy-managed files                                            |                     |
+| `user`               | String  | `haproxy`                           | HAProxy service account                                                        |                     |
 | `group`              | String  | `haproxy`                           | Group that owns HAProxy-managed files                                           |                     |
 | `package_name`       | String  | `haproxy`                           | Package to install or remove                                                    |                     |
 | `package_version`    | String  | None                                | Optional package version                                                        |                     |
 | `enable_ius_repo`    | Boolean | `false`                             | Enable the IUS repository on supported RHEL-family systems                      |                     |
 | `enable_epel_repo`   | Boolean | `true`                              | Enable the EPEL repository on RHEL-family and Amazon systems                    |                     |
-| `source_version`     | String  | `3.2.14`                            | HAProxy version to compile                                                      |                     |
+| `source_version`     | String  | `3.2.28`                            | HAProxy version to compile                                                      |                     |
 | `source_url`         | String  | Derived from `source_version`       | HTTPS URL for the HAProxy source archive                                        |                     |
 | `source_checksum`    | String  | Checksum for the default archive    | SHA-256 checksum used to verify the source archive                              |                     |
 | `source_target_cpu`  | String  | Node kernel machine                 | CPU target passed to `make`                                                     |                     |
@@ -72,9 +72,9 @@ Compile a pinned source release:
 
 ```ruby
 haproxy_install 'source' do
-  source_version '3.2.14'
-  source_url 'https://www.haproxy.org/download/3.2/src/haproxy-3.2.14.tar.gz'
-  source_checksum 'b21f50a790aa8cb0cf8dc505f1f8d849799eafe4d31c14b86a34409ccf4ae5e4'
+  source_version '3.2.28'
+  source_url 'https://www.haproxy.org/download/3.2/src/haproxy-3.2.28.tar.gz'
+  source_checksum '56d08f65cfa756e95e8b64b76e28bdd5163c52d8a633dfa6a553f641e575698e'
   use_pcre true
   use_openssl true
   use_zlib true
@@ -91,7 +91,8 @@ haproxy_install 'package' do
 end
 ```
 
-Source removal deletes the installed binary, manual page, documentation under
-`bin_prefix/doc/haproxy`, downloaded archive and extracted source tree. Shared
+Source removal deletes the installed binary, build record, manual page,
+documentation under `bin_prefix/doc/haproxy`, downloaded archive and any
+extracted source tree left by earlier cookbook releases. Shared
 build tools, repository configuration and service users remain available to
 other resources. Delete the service with `haproxy_service` before removing HAProxy.

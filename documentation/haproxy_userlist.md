@@ -23,20 +23,21 @@ This resource also uses the following partial resources:
 | `group` | Hash | None    | Adds group `<groupname>` to the current userlist |                |
 | `user`  | Hash | None    | Adds user `<username>` to the current userlist   |                |
 
-Use `config_owner` and `config_group` to set filesystem ownership. Both default
-to `haproxy`; the `user` and `group` hashes only define authentication entries.
+Use `config_owner` and `config_group` to set filesystem ownership. They default
+to `root` and `haproxy` respectively. The `user` and `group` hashes define
+authentication entries.
 
 ## Examples
 
 ```ruby
 haproxy_userlist 'mylist' do
-  group 'G1' => 'users tiger,scott',
-        'G2' => 'users xdb,scott'
-  user  'tiger' => 'password $6$k6y3o.eP$JlKBx9za9667qe4(...)xHSwRv6J.C0/D7cV91',
-        'scott' => 'insecure-password elgato',
-        'xdb' => 'insecure-password hello'
+  group 'operators' => 'users alice'
+  user 'alice' => "password #{credentials.fetch('alice_password_hash')}"
 end
 ```
+
+Read `credentials` from your secret store. Store a password hash supported by
+the target system's `crypt(3)`, such as SHA-512 crypt.
 
 ```ruby
 haproxy_userlist 'mylist' do

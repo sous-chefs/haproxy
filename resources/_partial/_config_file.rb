@@ -9,7 +9,7 @@ property :group, String,
           description: 'Set to override default haproxy group, defaults to haproxy'
 
 property :config_owner, String,
-          default: lazy { user },
+          default: 'root',
           description: 'Owner of the configuration directory and file'
 
 property :config_group, String,
@@ -43,3 +43,12 @@ property :template, String,
           default: 'haproxy.cfg.erb',
           desired_state: false,
           description: 'Template source file for the haproxy configuration file'
+
+property :validate_config, [true, false],
+          default: true,
+          desired_state: false,
+          description: 'Validate the rendered configuration before replacing the existing file'
+
+property :config_validation_binary, String,
+          desired_state: false,
+          description: 'Override the HAProxy binary used to validate the rendered configuration'

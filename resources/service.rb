@@ -30,38 +30,32 @@ unified_mode true
 
 action_class do
   include Haproxy::Cookbook::Helpers
-
   def do_service_action(resource_action)
-    with_run_context(:root) do
-      if %i(start restart reload).include?(resource_action)
-        begin
-          if new_resource.config_test && ::File.exist?(new_resource.config_file)
-            log 'Running configuration test'
-            cmd = Mixlib::ShellOut.new("#{systemd_command(new_resource.bin_prefix)} -c -V -f #{new_resource.config_file}")
-            cmd.run_command.error!
-            Chef::Log.info("Configuration test passed, creating #{new_resource.service_name} #{new_resource.declared_type} resource with action #{resource_action}")
-          elsif new_resource.config_test && !::File.exist?(new_resource.config_file)
-            log 'Configuration test is enabled but configuration file does not exist, skipping test' do
-              level :warn
-            end
-          else
-            Chef::Log.info("Configuration test disabled, creating #{new_resource.service_name} #{new_resource.declared_type} resource with action #{resource_action}")
-          end
+    validate = new_resource.config_test && %i(start restart reload).include?(resource_action)
+    preflight = -> { config_valid_for_service_action?(resource_action) }
 
-          declare_resource(:systemd_unit, "#{new_resource.service_name}.service").delayed_action(resource_action)
-        rescue Mixlib::ShellOut::ShellCommandFailed
-          if new_resource.config_test_fail_action.eql?(:log)
-            Chef::Log.error("Configuration test failed, #{new_resource.service_name} #{resource_action} action aborted!\n\n" \
-                            "Error\n-----\n#{cmd.stderr}")
-          else
-            raise "Configuration test failed, #{new_resource.service_name} #{resource_action} action aborted!\n\n" \
-                  "Error\n-----\nAction: #{resource_action}\n#{cmd.stderr}"
-          end
-        end
-      else
-        declare_resource(:systemd_unit, "#{new_resource.service_name}.service").delayed_action(resource_action)
-      end
+    with_run_context(:root) do
+      declare_resource(:systemd_unit, "#{new_resource.service_name}.service") do
+        only_if { preflight.call } if validate
+      end.delayed_action(resource_action)
     end
+  end
+
+  def config_valid_for_service_action?(resource_action)
+    unless ::File.exist?(new_resource.config_file)
+      Chef::Log.warn("Configuration file does not exist for #{new_resource.service_name}, skipping the service preflight")
+      return true
+    end
+
+    binary = ::File.join(new_resource.bin_prefix, 'sbin', 'haproxy')
+    cmd = Mixlib::ShellOut.new(binary, '-Ws', '-c', '-q', '-f', new_resource.config_file)
+    return true if cmd.run_command.exitstatus == 0
+
+    message = "Configuration test failed for #{new_resource.config_file}. Aborting #{new_resource.service_name} #{resource_action}."
+    raise message if new_resource.config_test_fail_action == :raise
+
+    Chef::Log.error(message)
+    false
   end
 end
 

@@ -45,6 +45,10 @@ property :log_tag, String,
 property :tuning, Hash,
           description: 'A hash of tune.<options>'
 
+property :tls_minimum_1_2, [true, false],
+          default: true,
+          description: 'Set TLS 1.2 as the default minimum for frontend and backend TLS'
+
 unified_mode true
 
 action_class do
@@ -70,7 +74,13 @@ action :create do
   haproxy_config_resource.variables['global']['maxconn'] = new_resource.maxconn
   haproxy_config_resource.variables['global']['stats'] = new_resource.stats
   haproxy_config_resource.variables['global']['tuning'] = new_resource.tuning if property_is_set?(:tuning)
-  haproxy_config_resource.variables['global']['extra_options'] = new_resource.extra_options if property_is_set?(:extra_options)
+  extra_options = {}
+  if new_resource.tls_minimum_1_2
+    extra_options['ssl-default-bind-options'] = 'ssl-min-ver TLSv1.2'
+    extra_options['ssl-default-server-options'] = 'ssl-min-ver TLSv1.2'
+  end
+  extra_options.merge!(new_resource.extra_options.transform_keys(&:to_s)) if new_resource.extra_options
+  haproxy_config_resource.variables['global']['extra_options'] = extra_options
 end
 
 action :delete do
