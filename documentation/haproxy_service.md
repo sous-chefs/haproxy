@@ -33,8 +33,8 @@ This resource also uses the following partial resources:
 | `bin_prefix`              | String       | `/usr`                   | Bin location of the haproxy binary, defaults to /usr             |                |
 | `service_name`            | String       | `haproxy`                |                                                                  |                |
 | `systemd_unit_content`    | String, Hash | See the service resource | A string or hash that contains a systemd unit file definition    |                |
-| `config_test`             | true, false  | `true`                   | Perform configuration file test before performing service action |                |
-| `config_test_fail_action` | Symbol       | `:raise`                 | Action to perform upon configuration test failure                |                |
+| `config_test`             | true, false  | `true`                   | Test the live configuration before starting, restarting or reloading the service |         |
+| `config_test_fail_action` | Symbol       | `:raise`                 | Action to perform if the live configuration fails its test |         |
 
 ## Examples
 

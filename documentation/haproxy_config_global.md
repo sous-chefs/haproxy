@@ -32,6 +32,19 @@ This resource also uses the following partial resources:
 | `tuning`        | Hash                  | None                                                                                          | A hash of `tune.<options>`                                                                         |                  |
 | `extra_options` | Hash                  | None                                                                                          | Used for setting any HAProxy directives                                                            |                  |
 
+### TLS minimum
+
+The standard template sets a TLS 1.2 minimum for both frontend and backend TLS
+by default. Set `tls_minimum_1_2 false` to omit these defaults. An explicit
+`ssl-default-bind-options` or `ssl-default-server-options` in `extra_options`
+overrides the corresponding default.
+
+```ruby
+haproxy_config_global 'global' do
+  tls_minimum_1_2 false
+end
+```
+
 ## Examples
 
 ```ruby

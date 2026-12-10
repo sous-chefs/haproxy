@@ -37,18 +37,47 @@ describe 'haproxy_install' do
     end
 
     it { is_expected.to delete_file('/usr/sbin/haproxy') }
+    it { is_expected.to delete_file('/usr/sbin/haproxy.build') }
     it { is_expected.to delete_file('/usr/share/man/man1/haproxy.1') }
     it { is_expected.to delete_directory('/usr/doc/haproxy').with(recursive: true) }
     it do
       is_expected.to delete_file(
-        ::File.join(Chef::Config[:file_cache_path], 'haproxy-3.2.14.tar.gz')
+        ::File.join(Chef::Config[:file_cache_path], 'haproxy-3.2.28.tar.gz')
       )
     end
 
     it do
       is_expected.to delete_directory(
-        ::File.join(Chef::Config[:file_cache_path], 'haproxy-3.2.14')
+        ::File.join(Chef::Config[:file_cache_path], 'haproxy-3.2.28')
       )
+    end
+  end
+
+  context 'compile a custom release on a branch with a two-digit minor version' do
+    recipe do
+      haproxy_install 'source' do
+        source_version '3.12.1'
+        source_checksum 'a' * 64
+      end
+    end
+
+    it do
+      is_expected.to create_remote_file('haproxy source file').with(
+        source: 'https://www.haproxy.org/download/3.12/src/haproxy-3.12.1.tar.gz',
+        checksum: 'a' * 64
+      )
+    end
+  end
+
+  context 'compile a custom release without a checksum' do
+    recipe do
+      haproxy_install 'source' do
+        source_version '3.2.27'
+      end
+    end
+
+    it 'requires the matching archive checksum' do
+      expect { chef_run }.to raise_error(ArgumentError, /Set source_checksum/)
     end
   end
 
@@ -63,9 +92,6 @@ describe 'haproxy_install' do
         use_linux_splice true
       end
     end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return('3.2.14')
-    end
 
     it { is_expected.to install_package(%w(libpcre3-dev libssl-dev zlib1g-dev libsystemd-dev)) }
     it { is_expected.not_to install_package('pcre-devel') }
@@ -76,9 +102,6 @@ describe 'haproxy_install' do
 
     recipe do
       haproxy_install 'source'
-    end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return('3.2.14')
     end
 
     it { is_expected.to install_package(%w(libpcre2-dev libssl-dev zlib1g-dev libsystemd-dev)) }
@@ -91,9 +114,6 @@ describe 'haproxy_install' do
     recipe do
       haproxy_install 'source'
     end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return('3.2.14')
-    end
 
     it { is_expected.to install_package(%w(pcre-devel openssl-devel zlib-devel systemd-devel tar)) }
     it { is_expected.not_to install_package('pcre2-devel') }
@@ -104,9 +124,6 @@ describe 'haproxy_install' do
 
     recipe do
       haproxy_install 'source'
-    end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return('3.2.14')
     end
 
     it { is_expected.to install_package(%w(pcre2-devel openssl-devel zlib-devel systemd-devel tar)) }
@@ -119,9 +136,6 @@ describe 'haproxy_install' do
     recipe do
       haproxy_install 'source'
     end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return('3.2.14')
-    end
 
     it { is_expected.to install_package(%w(pcre-devel openssl-devel zlib-devel systemd-devel tar)) }
     it { is_expected.not_to install_package('pcre2-devel') }
@@ -132,9 +146,6 @@ describe 'haproxy_install' do
 
     recipe do
       haproxy_install 'source'
-    end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return('3.2.14')
     end
 
     it { is_expected.to install_package(%w(pcre-devel openssl-devel zlib-devel systemd-devel tar)) }
@@ -170,9 +181,6 @@ describe 'haproxy_install' do
         use_pcre false
       end
     end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return(false)
-    end
 
     # When PCRE is disabled, we still install the package (for dependencies)
     # but the make command should not include USE_PCRE or USE_PCRE2 flags
@@ -195,9 +203,6 @@ describe 'haproxy_install' do
         ssl_lib '/usr/local/openssl/lib'
         ssl_inc '/usr/local/openssl/include'
       end
-    end
-    before(:each) do
-      stub_command('/usr/sbin/haproxy -v | grep 3.2.14').and_return(false)
     end
 
     it 'includes RPATH in the compilation command' do

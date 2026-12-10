@@ -14,8 +14,8 @@ describe 'haproxy_userlist' do
       end
     end
 
-    it { is_expected.to create_directory('/etc/haproxy').with(owner: 'haproxy', group: 'haproxy') }
-    it { is_expected.to create_template('/etc/haproxy/haproxy.cfg').with(owner: 'haproxy', group: 'haproxy') }
+    it { is_expected.to create_directory('/etc/haproxy').with(owner: 'root', group: 'haproxy') }
+    it { is_expected.to create_template('/etc/haproxy/haproxy.cfg').with(owner: 'root', group: 'haproxy') }
     it { is_expected.to render_file('/etc/haproxy/haproxy.cfg').with_content('user alice insecure-password example') }
   end
 

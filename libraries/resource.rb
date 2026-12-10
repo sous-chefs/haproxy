@@ -22,6 +22,8 @@ module Haproxy
       end
 
       def haproxy_config_resource_create
+        validation_binary = -> { haproxy_config_validation_binary }
+
         with_run_context(:root) do
           declare_resource(:directory, ::File.dirname(new_resource.config_file)) do
             owner new_resource.config_owner
@@ -40,7 +42,16 @@ module Haproxy
             owner new_resource.config_owner
             group new_resource.config_group
             mode new_resource.config_file_mode
-            sensitive new_resource.sensitive
+            sensitive true
+            atomic_update true
+
+            if new_resource.validate_config
+              verify do |candidate|
+                result = Mixlib::ShellOut.new(validation_binary.call, '-c', '-q', '-f', candidate).run_command
+                # HAProxy reports a valid configuration with no enabled listeners as status 2.
+                [0, 2].include?(result.exitstatus)
+              end
+            end
 
             helpers(Haproxy::Cookbook::TemplateHelpers)
 
@@ -48,6 +59,15 @@ module Haproxy
             delayed_action :create
           end
         end
+      end
+
+      def haproxy_config_validation_binary
+        return new_resource.config_validation_binary if new_resource.config_validation_binary
+
+        services = run_context.root_run_context.resource_collection.select do |resource|
+          resource.declared_type == :haproxy_service && resource.config_file == new_resource.config_file
+        end
+        ::File.join(services.last&.bin_prefix || '/usr', 'sbin', 'haproxy')
       end
     end
   end

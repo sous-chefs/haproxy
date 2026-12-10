@@ -1,5 +1,8 @@
 # frozen_string_literal: true
 
+require 'digest'
+require 'shellwords'
+
 provides :haproxy_install
 
 include Haproxy::Cookbook::Helpers
@@ -35,13 +38,13 @@ property :enable_epel_repo, [true, false],
 
 # Source
 property :source_version, String,
-          default: '3.2.14'
+          default: '3.2.28'
 
 property :source_url, String,
-          default: lazy { "https://www.haproxy.org/download/#{source_version.to_f}/src/haproxy-#{source_version}.tar.gz" }
+          default: lazy { "https://www.haproxy.org/download/#{source_version[/\A\d+\.\d+/]}/src/haproxy-#{source_version}.tar.gz" }
 
 property :source_checksum, String,
-          default: 'b21f50a790aa8cb0cf8dc505f1f8d849799eafe4d31c14b86a34409ccf4ae5e4'
+          regex: /\A[0-9a-fA-F]{64}\z/
 
 property :source_target_cpu, String,
           default: lazy { node['kernel']['machine'] }
@@ -95,7 +98,7 @@ action_class do
   include Haproxy::Cookbook::ResourceHelpers
 
   def compile_make_boolean(bool)
-    bool ? '1' : '0'
+    bool ? '1' : ''
   end
 
   def pcre_make_flag
@@ -142,6 +145,10 @@ action :install do
       version new_resource.package_version if new_resource.package_version
     end
   when 'source'
+    source_checksum = new_resource.source_checksum
+    source_checksum ||= '56d08f65cfa756e95e8b64b76e28bdd5163c52d8a633dfa6a553f641e575698e' if new_resource.source_version == '3.2.28'
+    raise ArgumentError, 'Set source_checksum to the SHA-256 of the requested HAProxy archive' unless source_checksum
+
     if platform_family?('fedora') && node['platform_version'].to_i >= 45
       # kernel-devel pulls incompatible OpenSSL 4 headers on Fedora 45.
       package %w(gcc make)
@@ -153,13 +160,13 @@ action :install do
     remote_file 'haproxy source file' do
       path ::File.join(Chef::Config[:file_cache_path], "haproxy-#{new_resource.source_version}.tar.gz")
       source new_resource.source_url
-      checksum new_resource.source_checksum if new_resource.source_checksum
+      checksum source_checksum
       action :create
     end
 
-    make_cmd = "make TARGET=#{new_resource.source_target_os}"
-    make_cmd << " CPU=#{new_resource.source_target_cpu}" if property_is_set?(:source_target_cpu)
-    make_cmd << " ARCH=#{new_resource.source_target_arch}" if property_is_set?(:source_target_arch)
+    make_cmd = "make TARGET=#{Shellwords.escape(new_resource.source_target_os)}"
+    make_cmd << " CPU=#{Shellwords.escape(new_resource.source_target_cpu)}" if property_is_set?(:source_target_cpu)
+    make_cmd << " ARCH=#{Shellwords.escape(new_resource.source_target_arch)}" if property_is_set?(:source_target_arch)
     make_cmd << " USE_LIBCRYPT=#{compile_make_boolean(new_resource.use_libcrypt)}"
     make_cmd << " #{pcre_make_flag}=1" if new_resource.use_pcre
     make_cmd << " USE_OPENSSL=#{compile_make_boolean(new_resource.use_openssl)}"
@@ -169,22 +176,41 @@ action :install do
     make_cmd << " USE_SYSTEMD=#{compile_make_boolean(new_resource.use_systemd)}"
     make_cmd << " USE_LUA=#{compile_make_boolean(new_resource.use_lua)}" if new_resource.use_lua
     make_cmd << " USE_PROMEX=#{compile_make_boolean(new_resource.use_promex)}" if new_resource.use_promex
-    make_cmd << " LUA_LIB=#{new_resource.lua_lib}" if property_is_set?(:lua_lib)
-    make_cmd << " LUA_INC=#{new_resource.lua_inc}" if property_is_set?(:lua_inc)
-    make_cmd << " SSL_LIB=#{new_resource.ssl_lib}" if property_is_set?(:ssl_lib)
-    make_cmd << " SSL_INC=#{new_resource.ssl_inc}" if property_is_set?(:ssl_inc)
+    make_cmd << " LUA_LIB=#{Shellwords.escape(new_resource.lua_lib)}" if property_is_set?(:lua_lib)
+    make_cmd << " LUA_INC=#{Shellwords.escape(new_resource.lua_inc)}" if property_is_set?(:lua_inc)
+    make_cmd << " SSL_LIB=#{Shellwords.escape(new_resource.ssl_lib)}" if property_is_set?(:ssl_lib)
+    make_cmd << " SSL_INC=#{Shellwords.escape(new_resource.ssl_inc)}" if property_is_set?(:ssl_inc)
     # Add RPATH for custom SSL library to ensure runtime linking works correctly
-    make_cmd << " LDFLAGS=-Wl,-rpath,#{new_resource.ssl_lib}" if property_is_set?(:ssl_lib)
-    extra_cmd = ' EXTRA=haproxy-systemd-wrapper' if new_resource.source_version.to_f < 1.8
+    make_cmd << " LDFLAGS=#{Shellwords.escape("-Wl,-rpath,#{new_resource.ssl_lib}")}" if property_is_set?(:ssl_lib)
+    install_cmd = "make install PREFIX=#{Shellwords.escape(new_resource.bin_prefix)}"
+    install_cmd << ' EXTRA=haproxy-systemd-wrapper' if new_resource.source_version.to_f < 1.8
+    archive = Shellwords.escape("haproxy-#{new_resource.source_version}.tar.gz")
+    binary = ::File.join(new_resource.bin_prefix, 'sbin', 'haproxy')
+    build_record = "#{binary}.build"
+    fingerprint = Digest::SHA256.hexdigest([source_checksum, make_cmd, install_cmd].join("\n"))
+
+    file build_record do
+      content lazy { "#{fingerprint}\n#{Digest::SHA256.file(binary).hexdigest}\n" }
+      owner 'root'
+      group 'root'
+      mode '0600'
+      action :nothing
+    end
 
     bash 'compile_haproxy' do
       cwd Chef::Config[:file_cache_path]
       code <<-EOH
-        tar xzf haproxy-#{new_resource.source_version}.tar.gz
-        cd haproxy-#{new_resource.source_version}
-        #{make_cmd} && make install PREFIX=#{new_resource.bin_prefix} #{extra_cmd}
+        set -e
+        build_dir=$(mktemp -d ./haproxy-build.XXXXXXXX)
+        trap 'rm -rf -- "$build_dir"' EXIT
+        tar xzf #{archive} -C "$build_dir" --strip-components=1
+        (cd "$build_dir" && #{make_cmd} && #{install_cmd})
       EOH
-      not_if "#{::File.join(new_resource.bin_prefix, 'sbin', 'haproxy')} -v | grep #{new_resource.source_version}"
+      notifies :create, "file[#{build_record}]", :immediately
+      not_if do
+        ::File.executable?(binary) && ::File.file?(build_record) &&
+          ::File.read(build_record) == "#{fingerprint}\n#{Digest::SHA256.file(binary).hexdigest}\n"
+      end
     end
   end
 
@@ -206,6 +232,10 @@ action :remove do
     end
   when 'source'
     file ::File.join(new_resource.bin_prefix, 'sbin', 'haproxy') do
+      action :delete
+    end
+
+    file ::File.join(new_resource.bin_prefix, 'sbin', 'haproxy.build') do
       action :delete
     end
 
