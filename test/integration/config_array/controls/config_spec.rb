@@ -52,6 +52,7 @@ cfg_content = [
   '  mode tcp',
   '  default_backend tcp-servers',
   '  bind \*:3307',
+  '  tcp-request connection accept',
   '',
   '',
   'frontend multiport',
@@ -70,7 +71,12 @@ cfg_content = [
   '',
   'backend tcp-servers',
   '  mode tcp',
-  '  server server2 127\.0\.0\.1:3306 maxconn 32',
+  '  stick-table type ip size 10k expire 30m',
+  '  server server2 127\.0\.0\.1:3306 maxconn 32 check',
+  '  option tcp-check',
+  '  stick on src',
+  '  tcp-check connect',
+  '  tcp-response content accept',
 ]
 
 describe file('/etc/haproxy/haproxy.cfg') do

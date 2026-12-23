@@ -266,6 +266,12 @@ frontend <%= frontend %>
   acl <%= acl %>
 <% end -%>
 <% end -%>
+<% if f['stick_table'] -%>
+  stick-table <%= f['stick_table'] %>
+<% end -%>
+<% Array(f['tcp_request']).each do |rule| -%>
+  tcp-request <%= rule %>
+<% end -%>
 <% Array(f['http_request']).each do |rule| -%>
   http-request <%= rule %>
 <% end -%>
@@ -318,6 +324,9 @@ backend <%= key %>
 <% unless nil_or_empty?(backend['mode']) -%>
   mode <%= backend['mode'] %>
 <% end -%>
+<% if backend['stick_table'] -%>
+  stick-table <%= backend['stick_table'] %>
+<% end -%>
 <% if backend['balance'] -%>
   balance <%= backend['balance'] %>
 <% end -%>
@@ -351,7 +360,7 @@ backend <%= key %>
 <% end -%>
 <% end -%>
 <% end -%>
-<% %w(http_check http_request http_response).each do |directive| -%>
+<% %w(stick tcp_check tcp_response http_check http_request http_response).each do |directive| -%>
 <% Array(backend[directive]).each do |rule| -%>
   <%= directive.tr('_', '-') %> <%= rule %>
 <% end -%>

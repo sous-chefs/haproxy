@@ -58,3 +58,19 @@ haproxy_frontend 'tcp-in' do
   default_backend 'tcp-servers'
 end
 ```
+
+## TCP request inspection
+
+Set `stick_table` to a table definition. Supply `tcp_request` as a string or
+an ordered array of arguments. Repeated declarations append request rules
+before HTTP requests and backend selection.
+
+```ruby
+haproxy_frontend 'edge' do
+  mode 'tcp'
+  bind '*:443'
+  stick_table 'type ip size 10k expire 1m store conn_rate(10s)'
+  tcp_request ['connection track-sc0 src', 'connection reject if { sc0_conn_rate gt 50 }']
+  default_backend 'tls'
+end
+```

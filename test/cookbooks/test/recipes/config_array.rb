@@ -44,6 +44,7 @@ end
 haproxy_frontend 'tcp-in' do
   mode 'tcp'
   bind '*:3307'
+  tcp_request 'connection accept'
   default_backend 'tcp-servers'
 end
 
@@ -63,7 +64,12 @@ end
 
 haproxy_backend 'tcp-servers' do
   mode 'tcp'
-  server ['server2 127.0.0.1:3306 maxconn 32']
+  stick_table 'type ip size 10k expire 30m'
+  stick 'on src'
+  option ['tcp-check']
+  tcp_check 'connect'
+  tcp_response 'content accept'
+  server ['server2 127.0.0.1:3306 maxconn 32 check']
 end
 
 haproxy_service 'haproxy' do
