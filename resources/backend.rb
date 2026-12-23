@@ -27,6 +27,10 @@ property :hash_type, String,
           equal_to: %w(consistent map-based),
           description: 'Specify a method to use for mapping hashes to servers'
 
+property :stick_table, String
+property :stick, [String, Array]
+property :tcp_check, [String, Array]
+property :tcp_response, [String, Array]
 property :balance, String
 property :default_server, String
 property :server_template, [String, Array]
@@ -51,7 +55,8 @@ action :create do
   backend = haproxy_config_resource.variables['backend'][new_resource.name]
   backend['balance'] = new_resource.balance if property_is_set?(:balance)
   backend['default_server'] = new_resource.default_server if property_is_set?(:default_server)
-  append_directives(backend, :server_template, :http_check, :http_request, :http_response)
+  backend['stick_table'] = new_resource.stick_table if property_is_set?(:stick_table)
+  append_directives(backend, :stick, :tcp_check, :tcp_response, :server_template, :http_check, :http_request, :http_response)
 
   if property_is_set?(:server)
     haproxy_config_resource.variables['backend'][new_resource.name]['server'] ||= []

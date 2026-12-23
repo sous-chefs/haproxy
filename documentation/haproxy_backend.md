@@ -74,3 +74,23 @@ haproxy_backend 'tiles_public' do
   )
 end
 ```
+
+## Persistence and TCP checks
+
+Set `stick_table` to a table definition and `stick` to the persistence rules.
+Use `tcp_check` with `option ['tcp-check']` and checked servers to configure
+health probes. Use `tcp_response` to inspect server responses. Each rule
+property accepts a single argument string or an ordered array. Repeated
+declarations append rules of the same kind.
+
+```ruby
+haproxy_backend 'mail' do
+  mode 'tcp'
+  stick_table 'type ip size 10k expire 30m'
+  stick 'on src'
+  option ['tcp-check']
+  tcp_check ['connect', 'expect string 220']
+  tcp_response ['inspect-delay 2s', 'content accept']
+  server 'smtp 127.0.0.1:2525 check'
+end
+```

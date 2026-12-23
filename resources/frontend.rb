@@ -32,6 +32,8 @@ property :option, Array,
 property :stats, Hash,
           description: 'Enable stats with various options'
 
+property :stick_table, String
+property :tcp_request, [String, Array]
 property :http_request, [String, Array]
 property :http_response, [String, Array]
 
@@ -49,7 +51,8 @@ action :create do
   haproxy_config_resource.variables['frontend'][new_resource.name] ||= {}
   frontend = haproxy_config_resource.variables['frontend'][new_resource.name]
   frontend['bind'] = haproxy_bindings(new_resource.bind) if !frontend.key?('bind') || property_is_set?(:bind)
-  append_directives(frontend, :http_request, :http_response)
+  frontend['stick_table'] = new_resource.stick_table if property_is_set?(:stick_table)
+  append_directives(frontend, :tcp_request, :http_request, :http_response)
 
   haproxy_config_resource.variables['frontend'][new_resource.name]['default_backend'] = new_resource.default_backend if property_is_set?(:default_backend)
   haproxy_config_resource.variables['frontend'][new_resource.name]['mode'] = new_resource.mode if property_is_set?(:mode)
