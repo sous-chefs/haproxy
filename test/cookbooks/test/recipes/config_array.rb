@@ -30,7 +30,8 @@ haproxy_config_defaults 'defaults' do
 end
 
 haproxy_frontend 'http-in' do
-  bind '*:80'
+  bind %w(*:80 *:8181)
+  http_request 'set-header X-Route web'
   extra_options(
     'redirect' => [
       'prefix http://www.bar.com code 301 if { hdr(host) -i foo.com }',
@@ -54,6 +55,9 @@ haproxy_frontend 'multiport' do
 end
 
 haproxy_backend 'servers' do
+  balance 'leastconn'
+  default_server 'inter 3s fall 2 rise 2'
+  http_response 'del-header Server'
   server ['server1 127.0.0.1:8000 maxconn 32']
 end
 

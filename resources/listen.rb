@@ -5,9 +5,9 @@ provides :haproxy_listen
 use '_partial/_config_file'
 use '_partial/_extra_options'
 
-property :bind, [String, Hash],
+property :bind, [String, Hash, Array],
           default: '0.0.0.0:80',
-          description: 'String - sets as given. Hash - joins with a space'
+          description: 'String or array of bind lines, or a hash of addresses and options'
 
 property :mode, String,
           equal_to: %w(http tcp health),
@@ -23,8 +23,8 @@ property :http_request, [Array, String],
           coerce: proc { |p| Array(p).flatten },
           description: 'Switch to a specific backend if/unless an ACL-based condition is matched'
 
-property :http_response, String,
-          description: 'Switch to a specific backend if/unless an ACL-based condition is matched'
+property :http_response, [String, Array],
+          description: 'Ordered HTTP response rules'
 
 property :default_backend, String,
           description: 'Specify the backend to use when no "use_backend" rule has been matched'
@@ -57,20 +57,12 @@ action :create do
   haproxy_config_resource.variables['listen'] ||= {}
 
   haproxy_config_resource.variables['listen'][new_resource.name] ||= {}
-  haproxy_config_resource.variables['listen'][new_resource.name]['bind'] ||= []
-
-  if new_resource.bind.is_a?(Hash)
-    new_resource.bind.map do |addresses, ports|
-      Array(addresses).product(Array(ports)).each do |combo|
-        haproxy_config_resource.variables['listen'][new_resource.name]['bind'].push(combo.join(' ').strip)
-      end
-    end
-  else
-    haproxy_config_resource.variables['listen'][new_resource.name]['bind'].push(new_resource.bind)
-  end
+  listen = haproxy_config_resource.variables['listen'][new_resource.name]
+  listen['bind'] ||= []
+  listen['bind'].concat(haproxy_bindings(new_resource.bind)) if listen['bind'].empty? || property_is_set?(:bind)
 
   haproxy_config_resource.variables['listen'][new_resource.name]['mode'] = new_resource.mode if property_is_set?(:mode)
-  haproxy_config_resource.variables['listen'][new_resource.name]['maxconn'] = new_resource.maxconn.to_s if property_is_set?(:mode)
+  haproxy_config_resource.variables['listen'][new_resource.name]['maxconn'] = new_resource.maxconn.to_s if property_is_set?(:maxconn)
   haproxy_config_resource.variables['listen'][new_resource.name]['stats'] = new_resource.stats if property_is_set?(:stats)
   haproxy_config_resource.variables['listen'][new_resource.name]['http_request'] = new_resource.http_request if property_is_set?(:http_request)
   haproxy_config_resource.variables['listen'][new_resource.name]['http_response'] = new_resource.http_response if property_is_set?(:http_response)

@@ -5,9 +5,9 @@ provides :haproxy_frontend
 use '_partial/_config_file'
 use '_partial/_extra_options'
 
-property :bind, [String, Hash],
+property :bind, [String, Hash, Array],
           default: '0.0.0.0:80',
-          description: 'String - sets as given. Hash - joins with a space'
+          description: 'String or array of bind lines, or a hash of addresses and options'
 
 property :mode, String,
           equal_to: %w(http tcp health),
@@ -32,6 +32,9 @@ property :option, Array,
 property :stats, Hash,
           description: 'Enable stats with various options'
 
+property :http_request, [String, Array]
+property :http_response, [String, Array]
+
 unified_mode true
 
 action_class do
@@ -44,17 +47,9 @@ action :create do
   haproxy_config_resource.variables['frontend'] ||= {}
 
   haproxy_config_resource.variables['frontend'][new_resource.name] ||= {}
-  haproxy_config_resource.variables['frontend'][new_resource.name]['bind'] = []
-
-  if new_resource.bind.is_a?(Hash)
-    new_resource.bind.map do |addresses, ports|
-      Array(addresses).product(Array(ports)).each do |combo|
-        haproxy_config_resource.variables['frontend'][new_resource.name]['bind'].push(combo.join(' ').strip)
-      end
-    end
-  else
-    haproxy_config_resource.variables['frontend'][new_resource.name]['bind'].push(new_resource.bind)
-  end
+  frontend = haproxy_config_resource.variables['frontend'][new_resource.name]
+  frontend['bind'] = haproxy_bindings(new_resource.bind) if !frontend.key?('bind') || property_is_set?(:bind)
+  append_directives(frontend, :http_request, :http_response)
 
   haproxy_config_resource.variables['frontend'][new_resource.name]['default_backend'] = new_resource.default_backend if property_is_set?(:default_backend)
   haproxy_config_resource.variables['frontend'][new_resource.name]['mode'] = new_resource.mode if property_is_set?(:mode)

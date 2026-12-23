@@ -27,6 +27,13 @@ property :hash_type, String,
           equal_to: %w(consistent map-based),
           description: 'Specify a method to use for mapping hashes to servers'
 
+property :balance, String
+property :default_server, String
+property :server_template, [String, Array]
+property :http_check, [String, Array]
+property :http_request, [String, Array]
+property :http_response, [String, Array]
+
 unified_mode true
 
 action_class do
@@ -40,6 +47,11 @@ action :create do
 
   haproxy_config_resource.variables['backend'][new_resource.name] ||= {}
   haproxy_config_resource.variables['backend'][new_resource.name]['mode'] = new_resource.mode if property_is_set?(:mode)
+
+  backend = haproxy_config_resource.variables['backend'][new_resource.name]
+  backend['balance'] = new_resource.balance if property_is_set?(:balance)
+  backend['default_server'] = new_resource.default_server if property_is_set?(:default_server)
+  append_directives(backend, :server_template, :http_check, :http_request, :http_response)
 
   if property_is_set?(:server)
     haproxy_config_resource.variables['backend'][new_resource.name]['server'] ||= []
