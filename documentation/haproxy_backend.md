@@ -28,6 +28,27 @@ This resource also uses the following partial resources:
 | `extra_options` | Hash          | None    | Used for setting any HAProxy directives               |                            |
 | `hash_type`     | String        | None    | Specify a method to use for mapping hashes to servers | `consistent`, `map-based`  |
 
+## Traffic and health checks
+
+Set `balance` to an algorithm and `default_server` to shared server settings.
+Both take a string. The `server_template`, `http_check`, `http_request` and
+`http_response` properties accept a single string or an ordered array of
+arguments. Defaults precede server templates and static servers. Enable
+HTTP checks with `option ['httpchk']`.
+
+```ruby
+haproxy_backend 'apps' do
+  mode 'http'
+  balance 'leastconn'
+  default_server 'inter 3s fall 2 rise 2'
+  server_template 'app 2 127.0.0.1:8080 check'
+  option ['httpchk']
+  http_check ['send meth GET uri /status', 'expect status 200']
+  http_request 'set-header X-Route apps'
+  http_response 'del-header Server'
+end
+```
+
 ## Examples
 
 ```ruby

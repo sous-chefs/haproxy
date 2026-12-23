@@ -18,16 +18,31 @@ This resource also uses the following partial resources:
 * [_config_file](partial_config_file.md)
 * [_extra_options](partial_extra_options.md)
 
-| Name              | Type         | Default      | Description                                                              | Allowed Values             |
-| ----------------- | ------------ | ------------ | ------------------------------------------------------------------------ | -------------------------- |
-| `bind`            | String, Hash | `0.0.0.0:80` | String - sets as given. Hash joins with a space                          |                            |
-| `mode`            | String       | None         | Set the running mode or protocol of the instance                         | `http`, `tcp`              |
-| `maxconn`         | Integer      | None         | Sets the maximum per-process number of concurrent connections            |                            |
-| `default_backend` | String       | None         | Specify the backend to use when no "use_backend" rule has been matched   |                            |
-| `use_backend`     | Array        | None         | Switch to a specific backend if/unless an ACL-based condition is matched |                            |
-| `acl`             | Array        | None         | Access control list items                                                | Allowed HAProxy acl values |
-| `option`          | Array        | None         | Array of HAProxy `option` directives                                     |                            |
-| `stats`           | Hash         | None         | Enable stats with various options                                        |                            |
+| Name              | Type                | Default      | Description                                                              | Allowed Values             |
+| ----------------- | ------------------- | ------------ | ------------------------------------------------------------------------ | -------------------------- |
+| `bind`            | Array, Hash, String | `0.0.0.0:80` | String - sets as given. Hash joins with a space                          |                            |
+| `mode`            | String              | None         | Set the running mode or protocol of the instance                         | `http`, `tcp`              |
+| `maxconn`         | Integer             | None         | Sets the maximum per-process number of concurrent connections            |                            |
+| `default_backend` | String              | None         | Specify the backend to use when no "use_backend" rule has been matched   |                            |
+| `use_backend`     | Array               | None         | Switch to a specific backend if/unless an ACL-based condition is matched |                            |
+| `acl`             | Array               | None         | Access control list items                                                | Allowed HAProxy acl values |
+| `option`          | Array               | None         | Array of HAProxy `option` directives                                     |                            |
+| `stats`           | Hash                | None         | Enable stats with various options                                        |                            |
+
+Supply `bind` as an ordered array of complete bind arguments for multiple
+addresses. A later declaration of the same frontend preserves bindings unless
+it explicitly sets `bind`. Each of `http_request` and `http_response` accepts
+one rule or an array of rules. Requests run before backend selection.
+
+```ruby
+haproxy_frontend 'api' do
+  mode 'http'
+  bind %w(*:8080 *:8081)
+  http_request ['del-header X-Route', 'set-header X-Route api']
+  http_response 'del-header Server'
+  default_backend 'apps'
+end
+```
 
 ## Examples
 

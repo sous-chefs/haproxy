@@ -13,6 +13,23 @@ module Haproxy
         find_resource!(:template, new_resource.config_file)
       end
 
+      def haproxy_bindings(bind)
+        return Array(bind) unless bind.is_a?(Hash)
+
+        bind.flat_map do |addresses, ports|
+          Array(addresses).product(Array(ports)).map { |combo| combo.join(' ').strip }
+        end
+      end
+
+      def append_directives(section, *keys)
+        keys.each do |key|
+          next unless property_is_set?(key)
+
+          section[key.to_s] ||= []
+          section[key.to_s].concat(Array(new_resource.public_send(key)))
+        end
+      end
+
       private
 
       def haproxy_config_resource_exist?

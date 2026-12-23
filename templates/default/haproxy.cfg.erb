@@ -266,6 +266,9 @@ frontend <%= frontend %>
   acl <%= acl %>
 <% end -%>
 <% end -%>
+<% Array(f['http_request']).each do |rule| -%>
+  http-request <%= rule %>
+<% end -%>
 <% unless nil_or_empty?(f['extra_options']) %>
 <% f['extra_options'].each do | key, value | %>
 <% if key == 'http-request' %>
@@ -283,6 +286,9 @@ frontend <%= frontend %>
 <% f['use_backend'].flatten.uniq.each do | backend |%>
   use_backend <%= backend %>
 <% end -%>
+<% end -%>
+<% Array(f['http_response']).each do |rule| -%>
+  http-response <%= rule %>
 <% end -%>
 <% unless nil_or_empty?(f['option']) %>
 <% f['option'].each do | option |%>
@@ -312,6 +318,15 @@ backend <%= key %>
 <% unless nil_or_empty?(backend['mode']) -%>
   mode <%= backend['mode'] %>
 <% end -%>
+<% if backend['balance'] -%>
+  balance <%= backend['balance'] %>
+<% end -%>
+<% if backend['default_server'] -%>
+  default-server <%= backend['default_server'] %>
+<% end -%>
+<% Array(backend['server_template']).each do |server| -%>
+  server-template <%= server %>
+<% end -%>
 <% unless nil_or_empty?(backend['server']) %>
 <% backend['server'].each do | s |%>
 <% s.each  do |server|%>
@@ -334,6 +349,11 @@ backend <%= key %>
 <% tcp_request.each do | tcp_request | %>
   tcp-request <%= tcp_request %>
 <% end -%>
+<% end -%>
+<% end -%>
+<% %w(http_check http_request http_response).each do |directive| -%>
+<% Array(backend[directive]).each do |rule| -%>
+  <%= directive.tr('_', '-') %> <%= rule %>
 <% end -%>
 <% end -%>
 <% if backend['hash_type'] -%>
@@ -379,8 +399,8 @@ listen <%= key %>
   http-request <%= http_request %>
 <% end -%>
 <% end %>
-<% if listen['http_response'] -%>
-  http-response <%= listen['http_response'] %>
+<% Array(listen['http_response']).each do |rule| -%>
+  http-response <%= rule %>
 <% end %>
 <% if listen['default_backend'] -%>
   default_backend <%= listen['default_backend'] %>
