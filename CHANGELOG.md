@@ -2,6 +2,14 @@
 
 This file is used to list changes made in each version of the haproxy cookbook.
 
+## [14.1.0](https://github.com/sous-chefs/haproxy/compare/v14.0.0...v14.1.0) (2026-12-23)
+
+
+### Features
+
+* configure TCP traffic inspection and persistence ([#630](https://github.com/sous-chefs/haproxy/issues/630)) ([dc09cb9](https://github.com/sous-chefs/haproxy/commit/dc09cb91bd948c598256fa34ebe1c0cf43037de1))
+* manage traffic rules, listener bindings and backend health checks ([#628](https://github.com/sous-chefs/haproxy/issues/628)) ([00edd4b](https://github.com/sous-chefs/haproxy/commit/00edd4bc64d8466915d144f970275bf5b25eb846))
+
 ## [14.0.0](https://github.com/sous-chefs/haproxy/compare/v13.0.0...v14.0.0) (2026-12-10)
 
 
