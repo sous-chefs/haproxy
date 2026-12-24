@@ -20,10 +20,11 @@ jobs:
       pull-requests: write
       statuses: write
       issues: write
-    secrets: inherit
 
   integration:
     needs: lint-unit
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -62,18 +63,33 @@ jobs:
       - name: Install Cinc Workstation
         uses: sous-chefs/.github/.github/actions/install-workstation@v9.0.4
       - name: Dokken
-        uses: actionshub/test-kitchen@main
+        shell: bash
         env:
           CHEF_LICENSE: accept-no-persist
           CHEF_VERSION: latest
           KITCHEN_LOCAL_YAML: kitchen.dokken.yml
           KITCHEN_PRODUCT_NAME: cinc
-        with:
-          suite: ${{ matrix.suite }}
-          os: ${{ matrix.os }}
+          INSTANCE: ${{ matrix.suite }}-${{ matrix.os }}
+        run: &test-dokken |
+          set -eo pipefail
+          log="$RUNNER_TEMP/kitchen-test.log"
+          if kitchen test "$INSTANCE" 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          # Rebuild the guest once on recognised upstream failures. Keep verification failures red.
+          grep -Fq 'Converge failed on instance' "$log"
+
+          [[ "$INSTANCE" == *-opensuse-leap-* ]]
+          grep -Eq 'zypper_package\[.*had an error: Mixlib::ShellOut::CommandTimeout:' "$log"
+          grep -Fq '["zypper", "--non-interactive", "info",' "$log"
+          grep -Eq "Retrieving repository .* metadata|Failed to retrieve new repository metadata" "$log"
+          echo '::warning::Zypper timed out refreshing repository metadata. Retrying once.'
+          kitchen test "$INSTANCE"
 
   config-test:
     needs: lint-unit
+    permissions:
+      contents: read
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -115,15 +131,14 @@ jobs:
       - name: Install Cinc Workstation
         uses: sous-chefs/.github/.github/actions/install-workstation@v9.0.4
       - name: Dokken
-        uses: actionshub/test-kitchen@main
+        shell: bash
         env:
           CHEF_LICENSE: accept-no-persist
           CHEF_VERSION: latest
           KITCHEN_LOCAL_YAML: kitchen.dokken.yml
           KITCHEN_PRODUCT_NAME: cinc
-        with:
-          suite: ${{ matrix.suite }}
-          os: ${{ matrix.os }}
+          INSTANCE: ${{ matrix.suite }}-${{ matrix.os }}
+        run: *test-dokken
 
   final:
     if: always()
