@@ -17,6 +17,8 @@ cfg_content = [
   '  daemon',
   '  quiet',
   '  stats socket /var/lib/haproxy/stats level admin',
+  '  stats socket /run/ops\.sock user root group haproxy mode 0600 level operator',
+  '  server-state-file /run/haproxy-servers\.state',
   '  maxconn 256',
   '  pidfile /var/run/haproxy\.pid',
   '  tune\.bufsize 262144',
@@ -31,6 +33,7 @@ cfg_content = [
   '  log global',
   '  mode http',
   '  balance roundrobin',
+  '  load-server-state-from-file global',
   '  option httplog',
   '  option dontlognull',
   '  option redispatch',
@@ -81,4 +84,17 @@ cfg_content = [
 
 describe file('/etc/haproxy/haproxy.cfg') do
   its('content') { should match(/#{cfg_content.join('\n')}/) }
+end
+
+describe file('/run/haproxy-servers.state') do
+  it { should be_file }
+  its('mode') { should cmp '0600' }
+  its('content') { should match(/^\d+ servers \d+ server1 /) }
+end
+
+describe file('/etc/haproxy/last-good.cfg') do
+  it { should be_file }
+  its('owner') { should eq 'root' }
+  its('mode') { should cmp '0600' }
+  its('content') { should eq file('/etc/haproxy/haproxy.cfg').content }
 end
