@@ -123,4 +123,30 @@ describe 'HAProxy frontend features' do
       expect { chef_run }.to raise_error(ArgumentError, /Compression requires HTTP mode/)
     end
   end
+
+  context 'explicit modern TLS cipher lists' do
+    recipe do
+      haproxy_frontend('edge') { bind ':443 ssl crt /etc/haproxy/web.pem' }
+      haproxy_tls_profile 'custom' do
+        frontends ['edge']
+        ciphers 'ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305'
+        ciphersuites 'TLS_AES_256_GCM_SHA384'
+      end
+    end
+
+    it { is_expected.to render_file('/etc/haproxy/haproxy.cfg').with_content('ciphers ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-CHACHA20-POLY1305 ciphersuites TLS_AES_256_GCM_SHA384') }
+  end
+
+  { ciphers: 'ALL:@SECLEVEL=0', ciphersuites: 'TLS_AES_256_GCM_SHA384:unknown', minimum_version: 'TLSv1.1' }.each do |key, value|
+    context "unsupported #{key}" do
+      recipe do
+        haproxy_tls_profile 'custom' do
+          frontends ['edge']
+          public_send(key, value)
+        end
+      end
+
+      it { expect { chef_run }.to raise_error(Chef::Exceptions::ValidationFailed) }
+    end
+  end
 end

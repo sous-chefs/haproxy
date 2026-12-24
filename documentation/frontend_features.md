@@ -25,7 +25,13 @@ Declare the target frontends first. A profile applies to every SSL binding
 on each named frontend. Plain HTTP bindings are unchanged. Supply certificates
 on the bindings. The minimum version defaults to TLSv1.2. TLSv1.3 requires
 a compatible HAProxy and TLS library. Optional `ciphers` and `ciphersuites`
-configure TLS 1.2 and TLS 1.3 cipher lists respectively.
+configure TLS 1.2 and TLS 1.3 cipher lists respectively. Omitting these
+properties keeps the HAProxy defaults. For explicit lists, separate names
+with colons. TLS 1.2 accepts ECDHE-RSA or ECDHE-ECDSA with AES128-GCM-SHA256,
+AES256-GCM-SHA384 or CHACHA20-POLY1305. TLS 1.3 accepts
+`TLS_AES_128_GCM_SHA256`, `TLS_AES_256_GCM_SHA384` or
+`TLS_CHACHA20_POLY1305_SHA256`. Cipher aliases and security-level overrides
+are rejected.
 
 ```ruby
 haproxy_frontend 'web' do
