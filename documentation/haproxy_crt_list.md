@@ -17,6 +17,8 @@ haproxy_frontend 'https' do
 end
 ```
 
+Use TLS 1.2 or newer for per-certificate settings. The resource rejects older protocol versions and ambiguous brackets. Use `ssl-min-ver TLSv1.3` instead of `no-tlsv12`.
+
 Manage the certificates and keys separately. Ensure the PEM files exist before validating the frontend, then reload HAProxy when the list changes. Check your HAProxy version supports the options you choose.
 
 ## Actions

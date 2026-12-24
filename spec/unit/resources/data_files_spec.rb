@@ -90,4 +90,22 @@ describe 'HAProxy lookup files' do
 
     it { expect { chef_run }.to raise_error(Chef::Exceptions::ValidationFailed) }
   end
+
+  ['force-tlsv11', 'force-sslv3', 'no-tlsv12', 'ssl-min-ver TLSv1.1', 'ssl-max-ver TLSv1.0'].each do |option|
+    context "with unsafe certificate settings #{option}" do
+      recipe do
+        haproxy_crt_list('public') { entries ["/etc/example.pem [alpn h2 #{option}] example.test"] }
+      end
+
+      it { expect { chef_run }.to raise_error(Chef::Exceptions::ValidationFailed) }
+    end
+  end
+
+  context 'with TLS 1.3 required for a certificate' do
+    recipe do
+      haproxy_crt_list('public') { entries ['/etc/example.pem [ssl-min-ver TLSv1.3] example.test'] }
+    end
+
+    it { is_expected.to create_file('/etc/haproxy/public.crt-list') }
+  end
 end

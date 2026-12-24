@@ -7,9 +7,9 @@ use '_partial/_data_file'
 
 property :entries, Array,
           required: [:create],
-          callbacks: { 'expected one or more certificate paths with optional SSL settings and SNI filters' => proc do |entries|
+          callbacks: { 'expected one or more certificate paths with optional TLS 1.2+ settings and SNI filters' => proc do |entries|
             !entries.empty? && entries.all? do |entry|
-              Haproxy::Cookbook::DataFile.record?(entry) && entry.start_with?('/')
+              Haproxy::Cookbook::DataFile.certificate_entry?(entry)
             end
           end }
 
