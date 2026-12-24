@@ -10,6 +10,12 @@ property :config_owner, String, default: 'root'
 property :config_group, String, default: 'haproxy'
 property :config_file_mode, String, default: '0640', regex: /\A0[0-7]{3}\z/
 
+property :allowed_execution_directives, Array, default: [], callbacks: {
+  'must list individual Lua or external execution directives' => lambda do |names|
+    (names - Haproxy::Cookbook::ExecutionPolicy::DIRECTIVES).empty?
+  end,
+}
+
 action_class do
   def check_paths!
     config = new_resource.config_file
@@ -28,6 +34,7 @@ action_class do
   def copy_validated(source, destination, restoring: false)
     check_paths!
     binary = new_resource.config_validation_binary
+    allowed = new_resource.allowed_execution_directives
     file destination do
       owner restoring ? new_resource.config_owner : 'root'
       group restoring ? new_resource.config_group : 'root'
@@ -35,7 +42,7 @@ action_class do
       backup false
       sensitive true
       atomic_update true
-      content lazy { ::File.binread(source) }
+      content lazy { Haproxy::Cookbook::ConfigSnapshot.read(source, restoring: restoring, allowed: allowed) }
       verify do |candidate|
         Mixlib::ShellOut.new(binary, '-c', '-q', '-f', candidate).run_command.exitstatus == 0
       end

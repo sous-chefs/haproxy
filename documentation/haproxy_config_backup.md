@@ -30,6 +30,18 @@ haproxy_config_backup '/etc/haproxy/last-good.cfg' do
 end
 ```
 
+A snapshot may contain historical settings that are no longer suitable
+for use. Before restoring, Chef checks the snapshot against the cookbook TLS
+and execution policies. Use a TLS minimum of 1.2 or 1.3 and keep backend
+certificate verification enabled. Correct obsolete settings before retrying.
+
+Lua and external checks require explicit permission on the restore resource.
+For example, set `allowed_execution_directives ['lua-load']` only after
+reviewing the referenced script. The default list is empty. Other supported
+names are `lua-load-per-thread`, `external-check`, `insecure-fork-wanted` and
+`insecure-setuid-wanted`. Permissions from the original deployment do not
+carry over. Only restore trusted files.
+
 * `:create` saves a root-only copy with mode `0600`.
 * `:restore` applies `config_owner`, `config_group` and `config_file_mode`, which
   default to `root`, `haproxy` and `0640`.

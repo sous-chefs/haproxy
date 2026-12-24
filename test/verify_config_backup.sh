@@ -24,6 +24,7 @@ EOF
 cat > cookbooks/recovery/recipes/default.rb <<'EOF'
 haproxy_config_backup ENV.fetch('SNAPSHOT') do
   config_file ENV.fetch('LIVE_CONFIG')
+  allowed_execution_directives ENV.fetch('ALLOW_DIRECTIVES', '').split(',')
   action ENV.fetch('OPERATION').to_sym
 end
 EOF
@@ -51,4 +52,40 @@ if converge restore > rejection.log 2>&1; then
 fi
 grep -q 'Chef::Exceptions::ValidationFailed' rejection.log
 cmp original.cfg "$LIVE_CONFIG"
-echo 'Restored valid configuration and rejected invalid backup.'
+
+# Historical snapshots are allowed. A syntax check alone would accept these.
+printf 'global\n  ssl-default-bind-options ssl-min-ver TLSv1.1\n' > historical.cfg
+cat original.cfg >> historical.cfg
+haproxy -c -q -f historical.cfg
+cp historical.cfg "$LIVE_CONFIG"
+converge create
+cmp historical.cfg "$SNAPSHOT"
+cp original.cfg "$LIVE_CONFIG"
+if converge restore > tls.log 2>&1; then
+  echo 'Obsolete TLS configuration unexpectedly restored' >&2
+  exit 1
+fi
+grep -q 'TLS 1.2 or newer required' tls.log
+cmp original.cfg "$LIVE_CONFIG"
+
+printf 'global\n  insecure-fork-wanted\n' > trusted.cfg
+cat original.cfg >> trusted.cfg
+haproxy -c -q -f trusted.cfg
+cp trusted.cfg "$SNAPSHOT"
+if converge restore > execution.log 2>&1; then
+  echo 'Unapproved execution directive unexpectedly restored' >&2
+  exit 1
+fi
+grep -q 'haproxy_config_backup allowed_execution_directives' execution.log
+cmp original.cfg "$LIVE_CONFIG"
+ALLOW_DIRECTIVES=insecure-fork-wanted converge restore
+cmp trusted.cfg "$LIVE_CONFIG"
+
+ln -s original.cfg linked.cfg
+if SNAPSHOT="$workdir/linked.cfg" converge restore > link.log 2>&1; then
+  echo 'Symlink unexpectedly restored' >&2
+  exit 1
+fi
+grep -q 'Expected a regular file' link.log
+cmp trusted.cfg "$LIVE_CONFIG"
+echo 'Verified trusted restore, historical snapshot, syntax, policy and link checks.'

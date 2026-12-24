@@ -55,4 +55,29 @@ describe 'haproxy_config_backup' do
 
     it { expect { chef_run }.to raise_error(ArgumentError, /different/) }
   end
+
+  context 'when a wildcard execution permission is requested' do
+    recipe do
+      haproxy_config_backup '/var/backups/old.cfg' do
+        allowed_execution_directives ['*']
+        action :restore
+      end
+    end
+
+    it { expect { chef_run }.to raise_error(Chef::Exceptions::ValidationFailed, /individual Lua/) }
+  end
+
+  context 'with a symlink destination' do
+    recipe do
+      haproxy_config_backup '/var/backups/old.cfg' do
+        action :restore
+      end
+    end
+
+    it 'refuses to modify the linked target' do
+      allow(File).to receive(:symlink?).and_call_original
+      allow(File).to receive(:symlink?).with('/etc/haproxy/haproxy.cfg').and_return(true)
+      expect { chef_run }.to raise_error(ArgumentError, /regular file/)
+    end
+  end
 end
