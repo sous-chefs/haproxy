@@ -62,6 +62,13 @@ module Haproxy
             sensitive true
             atomic_update true
 
+            verify do |candidate|
+              config = ::File.read(candidate)
+              allowed = variables.dig('global', 'allowed_execution_directives') || []
+              Haproxy::Cookbook::ExecutionPolicy.validate!(config, allowed)
+              Haproxy::Cookbook::TlsPolicy.validate!(config)
+            end
+
             if new_resource.validate_config
               verify do |candidate|
                 result = Mixlib::ShellOut.new(validation_binary.call, '-c', '-q', '-f', candidate).run_command

@@ -40,4 +40,16 @@ describe 'haproxy_config_global' do
     it { is_expected.not_to render_file('/etc/haproxy/haproxy.cfg').with_content('ssl-default-bind-options ssl-min-ver TLSv1.2') }
     it { is_expected.to render_file('/etc/haproxy/haproxy.cfg').with_content('ssl-default-server-options ssl-min-ver TLSv1.2') }
   end
+
+  context 'adding flags to the TLS defaults' do
+    recipe do
+      haproxy_config_global 'global' do
+        extra_options 'ssl-default-bind-options': 'no-tls-tickets',
+                      'ssl-default-server-options': ['ssl-min-ver TLSv1.3', 'no-tls-tickets']
+      end
+    end
+
+    it { is_expected.to render_file('/etc/haproxy/haproxy.cfg').with_content('ssl-default-bind-options ssl-min-ver TLSv1.2 no-tls-tickets') }
+    it { is_expected.to render_file('/etc/haproxy/haproxy.cfg').with_content('ssl-default-server-options ssl-min-ver TLSv1.3 no-tls-tickets') }
+  end
 end
