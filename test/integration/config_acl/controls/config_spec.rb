@@ -77,3 +77,21 @@ describe file('/etc/haproxy/haproxy.cfg') do
   ]
   its('content') { should match(/#{listen_admin.join('\n')}/) }
 end
+
+{
+  'routes.map' => "/restricted restricted\n",
+  'local.acl' => "127.0.0.1/32\n::1/128\n",
+  'public.crt-list' => "/etc/haproxy/example.com.pem\n",
+}.each do |filename, expected|
+  describe file("/etc/haproxy/#{filename}") do
+    its('content') { should eq expected }
+    its('mode') { should cmp '0640' }
+    its('owner') { should eq 'root' }
+    its('group') { should eq 'haproxy' }
+  end
+end
+
+describe http('https://127.0.0.1:8443/restricted', ssl_verify: false) do
+  its('status') { should eq 403 }
+  its('body') { should eq 'This route is restricted.' }
+end
