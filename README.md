@@ -93,6 +93,7 @@ listen default
 * [haproxy_config_global](documentation/haproxy_config_global.md)
 * [haproxy_fastcgi](documentation/haproxy_fastcgi.md)
 * [haproxy_frontend](documentation/haproxy_frontend.md)
+* [Frontend metrics, TLS profiles, compression and logging](documentation/frontend_features.md)
 * [haproxy_install](documentation/haproxy_install.md)
 * [haproxy_listen](documentation/haproxy_listen.md)
 * [haproxy_mailer](documentation/haproxy_mailer.md)
