@@ -263,7 +263,7 @@ frontend <%= frontend %>
   default_backend <%= f['default_backend'] %>
 <% end -%>
 <% f['bind'].each do |binding| -%>
-  bind <%= binding %>
+  bind <%= binding %><%= " #{f.dig('tls_profile', 'options')}" if f['tls_profile'] && binding.split.include?('ssl') %>
 <% end -%>
 <% unless nil_or_empty?(f['maxconn']) -%>
   maxconn <%= f['maxconn'] %>
@@ -327,6 +327,11 @@ frontend <%= frontend %>
   <%= key %> <%= value %>
 <% end -%>
 <% end -%>
+<% end -%>
+<% end -%>
+<% %w(compression logging).each do |setting| -%>
+<% Array(f[setting]).each do |directive| -%>
+  <%= directive %>
 <% end -%>
 <% end -%>
 <% end # frontend loop -%>

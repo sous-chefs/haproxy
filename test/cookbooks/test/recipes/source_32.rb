@@ -13,6 +13,7 @@ haproxy_install 'source' do
   use_pcre true
   use_openssl true
   use_zlib true
+  use_promex true
   use_linux_tproxy true
   use_linux_splice true
 end
@@ -20,6 +21,30 @@ end
 haproxy_config_global ''
 
 haproxy_config_defaults ''
+
+haproxy_prometheus 'metrics'
+
+cookbook_file '/etc/haproxy/example.com.pem' do
+  sensitive true
+  mode '0600'
+end
+
+haproxy_frontend 'secure' do
+  mode 'http'
+  bind '127.0.0.1:8443 ssl crt /etc/haproxy/example.com.pem'
+  http_request 'return status 200 content-type text/plain string healthy'
+end
+
+haproxy_tls_profile 'modern' do
+  frontends ['secure']
+  alpn %w(h2 http/1.1)
+end
+
+haproxy_compression 'secure'
+
+haproxy_logging 'secure' do
+  request_id_header 'X-Request-ID'
+end
 
 haproxy_service 'haproxy' do
   action :create

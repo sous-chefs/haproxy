@@ -50,6 +50,8 @@ action :create do
 
   haproxy_config_resource.variables['frontend'][new_resource.name] ||= {}
   frontend = haproxy_config_resource.variables['frontend'][new_resource.name]
+  raise ArgumentError, 'Metrics require a dedicated frontend name' if frontend['prometheus']
+
   frontend['bind'] = haproxy_bindings(new_resource.bind) if !frontend.key?('bind') || property_is_set?(:bind)
   frontend['stick_table'] = new_resource.stick_table if property_is_set?(:stick_table)
   append_directives(frontend, :tcp_request, :http_request, :http_response)
