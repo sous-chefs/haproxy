@@ -81,3 +81,12 @@ suites:
   - name: config_fastcgi
     provisioner:
       named_run_list: config_fastcgi
+  - name: http-policies
+    includes:
+      - debian-12
+      - debian-13
+      - ubuntu-24.04
+      - ubuntu-26.04
+      - rockylinux-9
+    provisioner:
+      named_run_list: http_policies
