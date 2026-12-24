@@ -10,7 +10,7 @@ describe 'haproxy_peer' do
     recipe do
       haproxy_peer 'mypeers' do
         bind('0.0.0.0:1336' => '')
-        default_server 'ssl verify none'
+        default_server 'ssl ssl-min-ver TLSv1.2 verify required ca-file /etc/haproxy/peers.pem'
         server ['hostA 127.0.0.10:10000']
       end
 
@@ -30,7 +30,7 @@ describe 'haproxy_peer' do
       'peers mypeers',
       '  bind 0.0.0.0:1336',
       '  server hostA 127.0.0.10:10000',
-      '  default-server ssl verify none',
+      '  default-server ssl ssl-min-ver TLSv1.2 verify required ca-file /etc/haproxy/peers.pem',
       '',
       '',
       'frontend admin',

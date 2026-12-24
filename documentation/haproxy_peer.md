@@ -36,15 +36,15 @@ HAProxy version >= 2.0
 ```ruby
 haproxy_peer 'mypeers' do
   bind '0.0.0.0:1336'
-  default_server 'ssl verify None'
+  default_server 'ssl ssl-min-ver TLSv1.2 verify required ca-file /etc/haproxy/peers.pem'
   server ['hostA 127.0.0.10:10000']
 end
 ```
 
 ```ruby
 haproxy_peer 'mypeers' do
-  bind('0.0.0.0:1336' => 'ssl crt mycerts/pem')
-  default_server 'ssl verify None'
+  bind('0.0.0.0:1336' => 'ssl ssl-min-ver TLSv1.2 crt mycerts/pem')
+  default_server 'ssl ssl-min-ver TLSv1.2 verify required ca-file /etc/haproxy/peers.pem'
   server ['hostA 127.0.0.10:10000', 'hostB']
 end
 ```
