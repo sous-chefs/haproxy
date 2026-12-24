@@ -272,6 +272,11 @@ frontend <%= frontend %>
 <% Array(f['tcp_request']).each do |rule| -%>
   tcp-request <%= rule %>
 <% end -%>
+<% f.fetch('http_policies', {}).each_value do |directives| -%>
+<% directives.each do |directive| -%>
+  <%= directive %>
+<% end -%>
+<% end -%>
 <% Array(f['http_request']).each do |rule| -%>
   http-request <%= rule %>
 <% end -%>
