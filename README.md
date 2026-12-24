@@ -104,6 +104,7 @@ listen default
 * [haproxy_peer](documentation/haproxy_peer.md)
 * [haproxy_resolver](documentation/haproxy_resolver.md)
 * [haproxy_service](documentation/haproxy_service.md)
+* [haproxy_traffic_switch](documentation/haproxy_traffic_switch.md)
 * [haproxy_use_backend](documentation/haproxy_use_backend.md)
 * [haproxy_userlist](documentation/haproxy_userlist.md)
 
