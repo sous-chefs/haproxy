@@ -9,10 +9,17 @@ haproxy_config_backup '/etc/haproxy/last-good.cfg' do
 end
 ```
 
-To snapshot the rendered configuration at the end of a successful deployment,
-declare this resource after your HAProxy sections with `action :nothing` and
-`delayed_action :create`. A snapshot at a given path replaces the previous copy.
-Choose a separate path per generation for longer retention.
+To snapshot the rendered configuration whenever Chef updates the template,
+subscribe to its changes. A separate delayed action may run before the template
+is rendered and copy the package defaults. Choose a separate path per generation
+for longer retention.
+
+```ruby
+haproxy_config_backup '/etc/haproxy/last-good.cfg' do
+  action :nothing
+  subscribes :create, 'template[/etc/haproxy/haproxy.cfg]', :immediately
+end
+```
 
 Restore in a separate recovery run. Avoid scheduling a new template at the same
 path in that run. Request a service reload separately when ready.

@@ -92,5 +92,5 @@ end
 
 haproxy_config_backup '/etc/haproxy/last-good.cfg' do
   action :nothing
-  delayed_action :create
+  subscribes :create, 'template[/etc/haproxy/haproxy.cfg]', :immediately
 end
