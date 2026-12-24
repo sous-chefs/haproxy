@@ -2,6 +2,26 @@
 
 This file is used to list changes made in each version of the haproxy cookbook.
 
+## [15.0.0](https://github.com/sous-chefs/haproxy/compare/v14.1.0...v15.0.0) (2026-12-24)
+
+
+### ⚠ BREAKING CHANGES
+
+* Remove legacy protocol settings and unverified backend TLS. Configure at least TLS 1.2 for every TLS endpoint and list intentionally enabled execution directives. Unmanaged files and runtime substitutions are outside these checks.
+
+### Features
+
+* add HAProxy metrics, TLS profiles, compression and logging ([#633](https://github.com/sous-chefs/haproxy/issues/633)) ([bc13464](https://github.com/sous-chefs/haproxy/commit/bc134647960afdb2dbd710da892909c9d06d8971))
+* configure HAProxy frontend traffic policies ([#632](https://github.com/sous-chefs/haproxy/issues/632)) ([b9b5dc6](https://github.com/sous-chefs/haproxy/commit/b9b5dc60ef41a35fbb78703fb7fca01c645ee07c))
+* manage HAProxy routing files and error pages ([#631](https://github.com/sous-chefs/haproxy/issues/631)) ([4fe18c8](https://github.com/sous-chefs/haproxy/commit/4fe18c8658e53ca42895a216692d28c6da991e70))
+* manage runtime sockets, preserve server state and restore validated configurations ([#634](https://github.com/sous-chefs/haproxy/issues/634)) ([73ec00c](https://github.com/sous-chefs/haproxy/commit/73ec00ca98d37704391491875f408b88b098f6e3))
+* switch live HAProxy traffic between healthy named backends ([#637](https://github.com/sous-chefs/haproxy/issues/637)) ([b311228](https://github.com/sous-chefs/haproxy/commit/b311228db174807f7a4ea34a033128e6f1f856bd))
+
+
+### Bug Fixes
+
+* enforce modern TLS and require opt-in for Lua and external execution ([#635](https://github.com/sous-chefs/haproxy/issues/635)) ([feb4f3d](https://github.com/sous-chefs/haproxy/commit/feb4f3df8c0559e77d64a6ca1720488f8867014f))
+
 ## [14.1.0](https://github.com/sous-chefs/haproxy/compare/v14.0.0...v14.1.0) (2026-12-23)
 
 
