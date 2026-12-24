@@ -27,7 +27,14 @@ global
 <% end -%>
   <%= @global['debug_option'] %>
 <% @global['stats']&.each do |option, value| -%>
+<% next if option.to_s == "socket" && @global["runtime_sockets"]&.key?(value.to_s.split.first) -%>
   stats <%= option %> <%= value %>
+<% end -%>
+<% @global["runtime_sockets"]&.each do |path, options| -%>
+  stats socket <%= path %> <%= options %>
+<% end -%>
+<% if @global['server_state'] -%>
+  server-state-file <%= @global['server_state'][:path] %>
 <% end -%>
 <% unless nil_or_empty?(@global['maxconn']) -%>
   maxconn <%= @global['maxconn'] %>
@@ -88,6 +95,9 @@ defaults
   mode <%= @defaults['mode'] %>
 <% unless nil_or_empty?(@defaults['balance']) -%>
   balance <%= @defaults['balance'] %>
+<% end -%>
+<% if @defaults['load_server_state'] -%>
+  load-server-state-from-file global
 <% end -%>
 <% if @defaults['hash_type'] -%>
   hash-type <%= @defaults['hash_type'] %>

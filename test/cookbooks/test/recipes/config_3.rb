@@ -21,12 +21,21 @@ haproxy_config_global '' do
   tuning 'bufsize' => '262144'
 end
 
+haproxy_runtime_socket '/run/ops.sock' do
+  user 'root'
+  level 'operator'
+end
+
 haproxy_config_defaults 'defaults' do
   mode 'http'
   timeout connect: '5000ms',
           client: '5000ms',
           server: '5000ms'
   haproxy_retries 5
+end
+
+haproxy_server_state '/run/haproxy-servers.state' do
+  socket_path '/run/ops.sock'
 end
 
 haproxy_listen 'admin' do
@@ -74,4 +83,14 @@ end
 
 haproxy_service 'haproxy' do
   action %i(create enable start)
+end
+
+haproxy_service 'initial state snapshot' do
+  action :reload
+  not_if { ::File.exist?('/run/haproxy-servers.state') }
+end
+
+haproxy_config_backup '/etc/haproxy/last-good.cfg' do
+  action :nothing
+  delayed_action :create
 end

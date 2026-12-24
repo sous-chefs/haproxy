@@ -30,14 +30,36 @@ unified_mode true
 
 action_class do
   include Haproxy::Cookbook::Helpers
+
+  def configured_server_state
+    find_resource!(:template, new_resource.config_file).variables.dig('global', 'server_state')
+  rescue Chef::Exceptions::ResourceNotFound
+    nil
+  end
+
   def do_service_action(resource_action)
     validate = new_resource.config_test && %i(start restart reload).include?(resource_action)
     preflight = -> { config_valid_for_service_action?(resource_action) }
+    unit_name = "#{new_resource.service_name}.service"
 
     with_run_context(:root) do
-      declare_resource(:systemd_unit, "#{new_resource.service_name}.service") do
-        only_if { preflight.call } if validate
-      end.delayed_action(resource_action)
+      state = configured_server_state if resource_action == :reload
+      if state
+        # Chef continues running delayed actions after errors. Keep the snapshot
+        # and reload together so a failed capture never triggers the reload.
+        declare_resource(:haproxy_server_state, "reload #{unit_name}") do
+          config_file new_resource.config_file
+          state_file state[:path]
+          socket_path state[:socket]
+          reload_unit unit_name
+          only_if { preflight.call } if validate
+          action :nothing
+        end.delayed_action(:save)
+      else
+        declare_resource(:systemd_unit, unit_name) do
+          only_if { preflight.call } if validate
+        end.delayed_action(resource_action)
+      end
     end
   end
 
